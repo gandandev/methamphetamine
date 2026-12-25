@@ -3,448 +3,582 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Methamphetamine</title>
-<meta name="description" content="Close the lid. Keep your Mac awake with the screen off. Built for Apple Silicon, background jobs, and GUI agents.">
-<meta name="color-scheme" content="light dark">
-<meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141416" media="(prefers-color-scheme: dark)">
+<title>Methamphetamine: keep your MacBook awake with the lid closed</title>
+<meta name="description" content="A free, open source menu bar app that keeps your MacBook awake with the lid closed and the screen off. Native Swift, macOS 14 or later, Apple Silicon.">
+<link rel="canonical" href="https://meth.gandan.dev/">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="apple-touch-icon" href="logo.png">
+<meta name="theme-color" content="#eceef0">
 <meta property="og:type" content="website">
 <meta property="og:url" content="https://meth.gandan.dev/">
-<meta property="og:site_name" content="Methamphetamine">
 <meta property="og:title" content="Methamphetamine">
-<meta property="og:description" content="Close the lid. Keep your Mac awake with the screen off.">
+<meta property="og:description" content="Close the lid. Your Mac stays awake.">
 <meta property="og:image" content="https://meth.gandan.dev/og.png">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Methamphetamine: native macOS menu bar utility that keeps your MacBook awake with the lid closed">
+<meta property="og:image:alt" content="Methamphetamine and its menu on a Mac desktop">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:title" content="Methamphetamine">
-<meta name="twitter:description" content="Close the lid. Keep your Mac awake with the screen off.">
-<meta name="twitter:image" content="https://meth.gandan.dev/og.png">
-<link rel="icon" type="image/png" href="favicon.png">
-<link rel="apple-touch-icon" href="logo.png">
 <style>
-  :root {
-    color-scheme: light dark;
-    --bg: #fff;
-    --ink: #1d1d1f;
-    --muted: #63636a;
-    --fill: #f0f0f2;
-    --fill-hover: #e6e6e9;
-    --box: #f7f7f8;
-    --thumb: #fff;
-    --hairline: rgb(0 0 0 / .1);
-    --primary-hover: #38383b;
-    --focus: #0071e3;
-    --shadow: 0 1px 2px rgb(0 0 0 / .06), 0 18px 40px -12px rgb(0 0 0 / .22);
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --bg: #141416;
-      --ink: #f5f5f7;
-      --muted: #a1a1a8;
-      --fill: #29292c;
-      --fill-hover: #343438;
-      --box: #1c1c1f;
-      --thumb: #4a4a4f;
-      --hairline: rgb(255 255 255 / .13);
-      --primary-hover: #d5d5d9;
-      --focus: #4aa3ff;
-      --shadow: 0 18px 40px -12px rgb(0 0 0 / .6);
-    }
-  }
+/* --c is how far the lid is closed (0 open, 1 closed). The whole page dims with it. */
+:root{
+  --c:0;
+  --k:clamp(0,(var(--c) - .4) * 2.6,1);
+  --p:calc(var(--k) * 100%);
+  --bg:color-mix(in oklab,#08090b var(--p),#eceef0);
+  --ink:color-mix(in oklab,#f2f3f5 var(--p),#111317);
+  --muted:color-mix(in oklab,#a0a4ad var(--p),#555a63);
+  --surface:color-mix(in oklab,#17191e var(--p),#fff);
+  --surface-2:color-mix(in oklab,#22252b var(--p),#dfe2e6);
+  --link:color-mix(in oklab,#74b7ff var(--p),#0a58c9);
+  --blue:#0b66e4;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,Menlo,Consolas,monospace;
+  --ease:cubic-bezier(.22,1,.36,1);
+  --gutter:clamp(20px,4vw,56px);
+}
+*,*::before,*::after{box-sizing:border-box}
+html{background:var(--bg);scroll-behavior:smooth;-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:400 17px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text","Inter","Helvetica Neue",Arial,sans-serif;-webkit-font-smoothing:antialiased;overflow-x:clip}
+::selection{background:#b9d6ff;color:#06264f}
+h1,h2,h3,p,dl,dd,ul,pre,fieldset{margin:0;padding:0}
+ul{list-style:none}
+fieldset{border:0;min-width:0}
+h1,h2{font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Inter","Helvetica Neue",Arial,sans-serif;font-weight:650;text-wrap:balance}
+h1{font-size:clamp(40px,4.5vw,68px);line-height:1.02;letter-spacing:-.036em}
+h2{font-size:clamp(28px,2.7vw,40px);line-height:1.1;letter-spacing:-.026em}
+h3{font-size:17px;line-height:1.4;font-weight:600;letter-spacing:-.005em}
+p,dd{text-wrap:pretty}
+code{font-family:var(--mono);font-size:.88em;overflow-wrap:anywhere}
+a{color:inherit}
+.wrap{width:100%;max-width:1440px;margin:0 auto;padding:0 var(--gutter)}
+.muted{color:var(--muted)}
+.vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 
-  *, *::before, *::after { box-sizing: border-box; }
-  body, h1, h2, p, dl, dd, pre { margin: 0; }
-  html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-  body {
-    background: var(--bg);
-    color: var(--ink);
-    font: 400 16px/1.5 -apple-system, BlinkMacSystemFont, system-ui, "Segoe UI", Roboto, sans-serif;
-    font-optical-sizing: auto;
-    -webkit-font-smoothing: antialiased;
-  }
-  ::selection { background: var(--ink); color: var(--bg); }
-  .page { max-width: 808px; margin: 0 auto; padding: 50px 24px 52px; }
-  svg { display: block; width: 16px; height: 16px; fill: currentColor; }
+/* controls */
+.btn{appearance:none;white-space:nowrap;border:0;display:inline-flex;align-items:center;justify-content:center;height:44px;padding:0 20px;border-radius:22px;font-family:inherit;font-size:16px;font-weight:600;line-height:1;text-decoration:none;color:var(--ink);background:var(--surface);cursor:pointer;touch-action:manipulation;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent;transition:scale .28s var(--ease)}
+.btn:active{scale:.96;transition-duration:.04s}
+.btn.primary{background:var(--blue);color:#fff}
+:focus-visible{outline:3px solid var(--link);outline-offset:3px}
+@media (hover:hover){
+  .btn:hover{background:var(--surface-2)}
+  .btn.primary:hover{background:#0957c6}
+  .text-link:hover{text-decoration:underline;text-underline-offset:.2em}
+}
 
-  /* Header */
-  header { display: grid; grid-template-columns: 1fr; row-gap: 18px; }
-  .icon { display: block; width: 78px; height: 78px; margin: -3px; }
-  h1 { font-size: 34px; line-height: 1.1; font-weight: 700; letter-spacing: -.022em; }
-  .lede { margin-top: 8px; font-size: 17px; line-height: 1.45; letter-spacing: -.008em; color: var(--muted); text-wrap: pretty; }
-  .actions { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 22px; }
+/* header */
+header{display:flex;align-items:center;justify-content:space-between;height:76px}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600;letter-spacing:-.01em;text-decoration:none}
+.brand img{display:block;width:32px;height:32px}
+nav{display:flex;align-items:center;gap:8px}
+.text-link{display:inline-flex;align-items:center;height:44px;padding:0 12px;font-weight:500;font-size:16px;text-decoration:none}
 
-  /* Buttons */
-  button { font: inherit; color: inherit; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
-  .btn {
-    position: relative;
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    height: 40px; padding: 0 18px; border-radius: 999px;
-    background: var(--fill); color: var(--ink);
-    font-size: 15px; font-weight: 500; letter-spacing: -.008em; text-align: center; text-decoration: none; white-space: nowrap;
-    will-change: transform;
-    transition: background-color .15s ease, scale .32s cubic-bezier(.3, 1.4, .5, 1);
-  }
-  .btn.primary { background: var(--ink); color: var(--bg); }
-  .btn:active, .toggle:active {
-    scale: .96;
-    transition-duration: .15s, .12s;
-    transition-timing-function: ease, cubic-bezier(.22, 1, .36, 1);
-  }
-  @media (hover: hover) {
-    .btn:hover { background: var(--fill-hover); }
-    .btn.primary:hover { background: var(--primary-hover); }
-  }
-  :focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; border-radius: 6px; }
-  .btn:focus-visible { outline: 0; }
-  svg.focus-ring {
-    position: absolute; inset: 0; width: 100%; height: 100%; fill: none; pointer-events: none; z-index: 2;
-    opacity: 0; transition: opacity .12s ease;
-  }
-  .btn:focus-visible > svg.focus-ring,
-  .panels:has(.panel:focus-visible) > svg.focus-ring { opacity: 1; }
+/* hero */
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);grid-template-areas:"copy mac" "modes mac";grid-template-rows:auto 1fr;column-gap:clamp(24px,4vw,72px);row-gap:clamp(24px,3.4vh,40px);padding-top:clamp(8px,2vh,28px)}
+.copy{grid-area:copy}
+.copy p{margin-top:18px;font-size:19px;line-height:1.45;color:var(--muted)}
+.modes{grid-area:modes;margin-left:-16px}
+.mode{position:relative;display:block;padding:11px 16px 12px;border-radius:14px;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent;transition:scale .28s var(--ease)}
+.mode:active{scale:.985;transition-duration:.04s}
+.mode input{position:absolute;opacity:0;pointer-events:none}
+.mode b{display:block;font-weight:600;line-height:1.4}
+.mode span{display:block;text-wrap:pretty;font-size:15px;line-height:1.42;color:var(--muted)}
+.mode:has(:checked){background:var(--blue);color:#fff}
+.mode:has(:checked) span{color:#e3eeff}
+.mode:has(:focus-visible){outline:3px solid var(--link);outline-offset:3px}
+@media (hover:hover){.mode:not(:has(:checked)):hover{background:var(--surface-2)}}
+.modes .mode + .mode{margin-top:4px}
 
-  /* Centered state swap: native font kerning preserved, full scale + blur + fade. */
-  .state-wrap { display: grid; place-items: center; }
-  .state-item {
-    grid-area: 1 / 1;
-    display: inline-flex; align-items: center; justify-content: center; gap: 7px;
-    will-change: transform, opacity, filter;
-    transition: opacity .26s cubic-bezier(.22, 1, .36, 1), scale .34s cubic-bezier(.22, 1, .36, 1), filter .26s cubic-bezier(.22, 1, .36, 1);
-  }
-  .state-item.on, [data-state] .state-item.off { opacity: 0; filter: blur(4px); scale: .84; pointer-events: none; }
-  [data-state] .state-item.on { opacity: 1; filter: blur(0); scale: 1; }
+.macbox{grid-area:mac;min-width:0;width:100%;max-width:max(500px,calc((100svh - 190px)*1.2));justify-self:end}
+.stage{container-type:inline-size;position:relative;aspect-ratio:100/81;cursor:grab;user-select:none;-webkit-user-select:none}
+.stage.dragging{cursor:grabbing}
+.scene{--u:1cqw;position:absolute;inset:0;perspective:calc(300*var(--u));perspective-origin:50% 50%;pointer-events:none}
+.mac,.mac *{transform-style:preserve-3d}
+.mac{position:absolute;left:calc(12*var(--u));top:calc(52.5*var(--u));width:calc(76*var(--u));height:0;
+  --alu:color-mix(in oklab,#4b4f56 var(--p),#c9ccd1);
+  --alu-edge:color-mix(in oklab,#6d727a var(--p),#a4a8af);
+  --alu-low:color-mix(in oklab,#25272c var(--p),#878b93);
+  transform:translateY(calc(-31*var(--c)*var(--u))) rotateX(calc(-20deg - 14deg*var(--c)))}
+.deck,.lid{position:absolute;left:0;width:100%;height:calc(53*var(--u))}
+.deck{top:0;transform-origin:50% 0;transform:rotateX(90deg)}
+.lid{bottom:0;transform-origin:50% 100%;transform:translateY(calc(-.15*var(--u))) rotateX(calc(var(--a,108)*1deg - 90deg))}
+.slab{position:absolute;inset:0;border-radius:calc(3*var(--u));background:var(--alu-edge)}
+.deck .slab{border-radius:calc(2.2*var(--u)) calc(2.2*var(--u)) calc(3.4*var(--u)) calc(3.4*var(--u))}
+.slab.top,.slab.back{background:var(--alu)}
+.slab.low{background:var(--alu-low)}
+.deck svg{position:absolute;inset:0;width:100%;height:100%;transform:translateZ(calc(.06*var(--u)))}
+.ground{position:absolute;inset:calc(2*var(--u)) calc(-1*var(--u)) calc(-2*var(--u));border-radius:calc(5*var(--u));background:#000;opacity:calc(.26 + .5*var(--k));filter:blur(calc(1.8*var(--u)));transform:translateZ(calc(-2.9*var(--u)))}
+.notch{position:absolute;left:50%;top:calc(.1*var(--u));width:calc(12*var(--u));height:calc(.95*var(--u));margin-left:calc(-6*var(--u));border-radius:0 0 calc(.8*var(--u)) calc(.8*var(--u));background:var(--alu-low);transform:translateZ(calc(53.08*var(--u)))}
+.slab.back{backface-visibility:hidden}
+.slab.back{display:grid;place-items:center}
+.slab.back svg{width:calc(9*var(--u));transform:rotate(180deg);fill:var(--alu-edge);stroke:var(--alu-edge);stroke-width:1.6;stroke-linejoin:round}
+.slab.bezel{background:#050506;backface-visibility:hidden}
+.screen,.screen *{transform-style:flat}
+.screen{position:absolute;inset:calc(1.5*var(--u)) calc(1.5*var(--u)) calc(3.4*var(--u));border-radius:calc(1.7*var(--u));overflow:hidden;background:#1c56b8;color:#fff;backface-visibility:hidden;transform:translateZ(calc(.08*var(--u)));font-size:calc(1.55*var(--u));line-height:1.55}
+.wall{position:absolute;inset:0;width:100%;height:100%}
+.bar{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:1.1em;height:2.1em;padding:0 1.2em;font-size:.92em;font-weight:500;background:#0b2f6d}
+.bar b{font-weight:700}
+.bar .sp{flex:1}
+.bar svg{height:1.25em;width:auto;display:block}
+.bar time{font-variant-numeric:tabular-nums}
+.term{position:absolute;left:13%;right:13%;top:17%;bottom:11%;border-radius:.9em;background:#0c0e12;overflow:hidden}
+.term .tb{height:2em;background:#1d2026;display:flex;align-items:center;gap:.55em;padding:0 .9em}
+.term .tb i{width:.75em;height:.75em;border-radius:50%;background:#4a4f59}
+.term pre{font-family:var(--mono);padding:.8em 1.1em;color:#c6cbd4;line-height:1.72;white-space:pre;overflow:hidden}
+.term pre u{text-decoration:none;color:#7cc0ff}
+.locks{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;background:#0d2f69;opacity:0;visibility:hidden;transition:opacity .35s,visibility 0s .35s}
+.screen.locked .locks{opacity:1;visibility:visible;transition:none}
+.locks time{margin-top:12%;font-size:6.4em;line-height:1;font-weight:600;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.locks .day{order:-1;position:absolute;top:8%;font-size:1.35em;font-weight:600}
+.locks .pw{position:absolute;bottom:14%;display:flex;align-items:center;gap:.45em;width:13em;height:2.3em;padding:0 1em;border-radius:1.15em;background:#2a4f8d}
+.locks .pw i{width:.5em;height:.5em;border-radius:50%;background:#fff;opacity:0}
+.locks .pw i.on{opacity:1}
+.dim{position:absolute;inset:0;background:#000;opacity:0;transition:opacity .45s ease-out}
+.screen.dark .dim{opacity:1;transition-duration:.08s}
 
-  /* Demo */
-  .demo {
-    position: relative; margin: 38px 0 0; aspect-ratio: 4 / 3; cursor: pointer;
-    filter: drop-shadow(0 1px 2px rgb(0 0 0 / .06)) drop-shadow(0 18px 28px rgb(0 0 0 / .20));
-  }
-  @media (prefers-color-scheme: dark) {
-    .demo { filter: drop-shadow(0 18px 28px rgb(0 0 0 / .55)); }
-  }
-  .demo-clip { position: relative; width: 100%; height: 100%; border-radius: 20px; overflow: hidden; background: #191d24; }
-  .demo video { display: block; width: 100%; height: 100%; object-fit: cover; }
-  .demo-clip::after { content: ""; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--hairline); pointer-events: none; }
-  .toggle {
-    position: absolute; left: 14px; bottom: 14px; z-index: 1;
-    display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border-radius: 50%;
-    color: #fff; background: rgb(40 40 50 / .42);
-    -webkit-backdrop-filter: blur(18px) saturate(1.7); backdrop-filter: blur(18px) saturate(1.7);
-    box-shadow: inset 0 0 0 1px rgb(255 255 255 / .22);
-    transition: opacity .2s ease, scale .32s cubic-bezier(.3, 1.4, .5, 1);
-  }
-  .toggle svg { width: 18px; height: 18px; }
-  .toggle .play, .paused .toggle .pause { display: none; }
-  .paused .toggle .play { display: block; }
-  .toggle:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px #fff, inset 0 0 0 3.5px rgb(0 0 0 / .28); }
-  @media (hover: hover) {
-    .demo:not(.paused):not(:hover) .toggle:not(:focus-visible) { opacity: 0; }
-  }
+.under{display:flex;align-items:center;gap:24px;margin-top:12px}
+.under .btn{flex:none;width:148px}
+.facts{flex:1;display:grid;grid-template-columns:1fr .7fr 1.25fr 1.5fr;gap:4px 16px}
+.facts dt{font-size:14px;line-height:1.4;color:var(--muted)}
+.facts dd{font-weight:600;line-height:1.4;white-space:nowrap;font-variant-numeric:tabular-nums}
+.facts dd.awake{color:var(--link)}
 
-  /* Features */
-  .features { display: grid; grid-template-columns: max-content 1fr; gap: 12px 32px; margin-top: 56px; }
-  .features > div { display: contents; }
-  dt { font-weight: 600; letter-spacing: -.01em; }
-  dd { color: var(--muted); text-wrap: pretty; }
+/* sections */
+section{padding-top:clamp(96px,14vh,168px)}
+.menu-grid{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,5fr);gap:clamp(32px,5vw,88px);align-items:center}
+.video{position:relative;border-radius:22px;overflow:hidden;background:#111}
+.video video{display:block;width:100%;height:auto;aspect-ratio:4/3}
+.video .btn{position:absolute;right:14px;bottom:14px;width:44px;padding:0;background:#15171b;color:#fff}
+.video svg{width:18px;height:18px}
+.video .i-play,.video.paused .i-pause{display:none}
+.video.paused .i-play{display:block}
+.rules{margin-top:28px;display:grid;gap:20px}
+.rules p{color:var(--muted)}
 
-  /* Install */
-  .install { margin-top: 64px; }
-  h2 { font-size: 22px; line-height: 1.2; font-weight: 650; letter-spacing: -.018em; }
-  .bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-top: 14px; }
-  .tabs { position: relative; display: grid; grid-template-columns: 1fr 1fr; height: 40px; padding: 3px; border-radius: 999px; background: var(--fill); }
-  .tabs .thumb {
-    position: absolute; inset: 3px auto 3px 3px; width: calc(50% - 3px); pointer-events: none;
-    filter: drop-shadow(0 1px 2px rgb(0 0 0 / .14));
-    will-change: transform;
-    transition: translate .34s cubic-bezier(.22, 1, .36, 1), scale .32s cubic-bezier(.3, 1.4, .5, 1);
-  }
-  .tabs .thumb-bg { display: block; width: 100%; height: 100%; border-radius: 999px; background: var(--thumb); }
-  .install[data-tab="manual"] .tabs .thumb { translate: 100% 0; }
-  .tabs:has(button[aria-selected="true"]:active) .thumb {
-    scale: .95;
-    transition-duration: .34s, .12s;
-    transition-timing-function: cubic-bezier(.22, 1, .36, 1), cubic-bezier(.22, 1, .36, 1);
-  }
-  .tabs button {
-    position: relative; padding: 0 16px; border-radius: 999px; background: none;
-    font-size: 15px; font-weight: 500; letter-spacing: -.008em; color: var(--muted); white-space: nowrap;
-    will-change: transform;
-    transition: color .15s ease, scale .32s cubic-bezier(.3, 1.4, .5, 1);
-  }
-  .tabs button:active {
-    scale: .95;
-    transition-duration: .15s, .12s;
-    transition-timing-function: ease, cubic-bezier(.22, 1, .36, 1);
-  }
-  .tabs [aria-selected="true"] { color: var(--ink); }
-  .tabs button:focus-visible { outline: 0; box-shadow: inset 0 0 0 2px var(--focus); }
+.icons-head{display:flex;align-items:center;justify-content:space-between;gap:20px 32px;flex-wrap:wrap}
+.seg{position:relative;display:grid;grid-template-columns:1fr 1fr;width:216px;height:44px;padding:4px;border-radius:22px;background:var(--surface-2)}
+.seg::before{content:"";position:absolute;left:4px;top:4px;bottom:4px;width:calc(50% - 4px);border-radius:18px;background:var(--surface);transition:translate .3s var(--ease)}
+.seg:has(label:last-child :checked)::before{translate:100% 0}
+.seg label{position:relative;display:grid;place-items:center;font-size:16px;font-weight:500;cursor:pointer;border-radius:18px;touch-action:manipulation;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+.seg input{position:absolute;opacity:0;pointer-events:none}
+.seg label:has(:focus-visible){outline:3px solid var(--link);outline-offset:5px}
+.icons{display:grid;grid-template-columns:repeat(13,minmax(0,1fr));gap:36px 0;margin-top:44px}
+.icons li{display:grid;justify-items:center;gap:14px;font-size:14px;line-height:1.3;color:var(--muted)}
+.icons .g{display:grid;height:34px;color:var(--ink)}
+.icons svg{grid-area:1/1;height:34px;width:auto;margin:auto;transition:opacity .22s,scale .35s var(--ease),filter .22s}
+.icons .off,.icons.asleep .on{opacity:0;scale:.6;filter:blur(4px)}
+.icons.asleep .off{opacity:1;scale:1;filter:none}
+.ic{fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;overflow:visible}
+.ic .f{fill:currentColor}
+.ic .n{stroke:none;fill:currentColor}
 
-  /* Panels share one grid cell, so switching tabs never moves the page. */
-  .panels { position: relative; display: grid; margin-top: 12px; padding: 20px 22px; border-radius: 20px; background: var(--box); }
-  .panel { grid-area: 1 / 1; min-width: 0; scroll-margin-top: 140px; transition: opacity .2s; }
-  .panel[inert] { opacity: 0; visibility: hidden; }
-  .panel:focus-visible { outline: 0; }
-  pre { font: inherit; }
-  .prompt { font-size: 15px; line-height: 1.55; white-space: pre-wrap; overflow-wrap: anywhere; }
-  .prompt span { display: block; }
-  .prompt .step { margin-top: 8px; padding-left: 1.16em; text-indent: -1.16em; font-variant-numeric: tabular-nums; }
-  .commands { font: 13px/1.7 ui-monospace, "SF Mono", SFMono-Regular, Menlo, Consolas, monospace; overflow-x: auto; }
-  .note { margin-top: 16px; font-size: 15px; color: var(--muted); text-wrap: pretty; }
+.spec{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,8fr);gap:32px clamp(24px,4vw,72px)}
+.spec dl{display:grid;grid-template-columns:minmax(0,3fr) minmax(0,7fr);gap:22px 32px}
+.spec dt{font-weight:600}
+.spec dd{color:var(--muted)}
+.spec dd code{color:var(--ink)}
 
-  footer { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 4px 24px; margin-top: 56px; font-size: 13px; color: var(--muted); }
-  footer a { color: inherit; border-radius: 6px; text-decoration-color: var(--hairline); text-underline-offset: 3px; transition: color .15s; }
-  footer a:focus-visible { color: var(--ink); outline: 2px solid var(--focus); outline-offset: 4px; }
-  @media (hover: hover) { footer a:hover { color: var(--ink); } }
+.install-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(32px,4vw,64px);margin-top:40px}
+.install-grid > div{display:flex;flex-direction:column;min-width:0}
+.req{margin-top:16px;color:var(--muted)}
+.bh{display:flex;align-items:center;justify-content:space-between;gap:16px;min-height:44px;margin-bottom:12px}
+.bh .btn{width:172px;flex:none}
+.code{border-radius:18px;background:var(--surface);padding:22px 24px;font:400 14px/1.7 var(--mono);white-space:pre-wrap;overflow-wrap:anywhere}
+.grow{flex:1}
+.more{display:grid;gap:14px;margin-top:22px;color:var(--muted)}
+.more code{color:var(--ink)}
 
-  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+footer{margin-left:-12px;margin-top:clamp(88px,12vh,144px);padding-bottom:36px;color:var(--muted);font-size:16px}
 
-  @media (max-width: 600px) {
-    .page { padding: 38px 20px 38px; }
-    header { row-gap: 16px; }
-    .demo { margin-top: 32px; }
-    .features { grid-template-columns: 1fr; gap: 16px; margin-top: 40px; }
-    .features > div { display: block; }
-    .install { margin-top: 48px; }
-    .panels { padding: 16px 18px; }
-    .btn, .tabs { height: 44px; }
-    .wide { display: none; }
-    .bar { gap: 10px; }
-    .tabs { flex: 1; }
-    .tabs button { padding: 0 6px; font-size: 14px; }
-    .bar .btn { width: 44px; min-width: 44px !important; padding: 0; justify-content: center; flex: none; }
-    .bar .btn .state-item { gap: 0; }
-    .bar .btn .state-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    .panel[inert] { display: none; }
-    footer { flex-direction: column; margin-top: 40px; }
-  }
-  @media (prefers-reduced-motion: reduce) {
-    *, *::before, *::after { transition-duration: .01ms !important; }
-  }
+@media (max-width:1180px){
+  .icons{grid-template-columns:repeat(auto-fill,minmax(104px,1fr))}
+  .under{flex-wrap:wrap}
+  .facts{flex-basis:100%;order:-1}
+}
+@media (max-width:900px){
+  .hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"copy" "mac" "modes";grid-template-rows:none}
+  .menu-grid,.spec,.install-grid{grid-template-columns:minmax(0,1fr)}
+  .macbox{max-width:680px;justify-self:center}
+}
+@media (max-width:560px){
+  body{font-size:16px}
+  .copy p{font-size:18px}
+  .under .btn{width:100%}
+  .facts{grid-template-columns:1fr 1.3fr;gap:12px 16px}
+  .icons{grid-template-columns:repeat(5,minmax(0,1fr));gap:30px 0}
+  .icons li{font-size:13px}
+  .brand{gap:8px}
+  .text-link{padding:0 8px}
+  .spec dl{grid-template-columns:minmax(0,1fr);gap:4px}
+  .spec dd + dt{margin-top:18px}
+  .code{padding:18px;font-size:13px}
+  .seg{width:100%}
+}
+@media (max-width:374px){nav .text-link{display:none}}
+@media (prefers-reduced-motion:reduce){
+  html{scroll-behavior:auto}
+  *,*::before,*::after{transition-duration:.01ms!important}
+}
 </style>
 </head>
 <body>
-<div class="page">
+<div class="wrap">
   <header>
-    <picture>
-      <source srcset="logo-dark.png" media="(prefers-color-scheme: dark)">
-      <img class="icon" src="logo.png" width="78" height="78" alt="">
-    </picture>
-    <div>
-      <h1>Methamphetamine</h1>
-      <p class="lede">Close the lid. Keep your Mac awake with the screen off.</p>
-      <div class="actions">
-        <button class="btn primary" type="button" data-copy="agent">
-          <span class="state-wrap">
-            <span class="state-item off">
-              <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z"/></svg>
-              <span>Copy install prompt</span>
-            </span>
-            <span class="state-item on" aria-hidden="true">
-              <svg viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>
-              <span>Copied</span>
-            </span>
-          </span>
-        </button>
-        <a class="btn" href="https://github.com/gandandev/methamphetamine">
-          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 .297c-6.63 0-12 5.373-12 12 0 5.303 3.438 9.8 8.205 11.385.6.113.82-.258.82-.577 0-.285-.01-1.04-.015-2.04-3.338.724-4.042-1.61-4.042-1.61C4.422 18.07 3.633 17.7 3.633 17.7c-1.087-.744.084-.729.084-.729 1.205.084 1.838 1.236 1.838 1.236 1.07 1.835 2.809 1.305 3.495.998.108-.776.417-1.305.76-1.605-2.665-.3-5.466-1.332-5.466-5.93 0-1.31.465-2.38 1.235-3.22-.135-.303-.54-1.523.105-3.176 0 0 1.005-.322 3.3 1.23.96-.267 1.98-.399 3-.405 1.02.006 2.04.138 3 .405 2.28-1.552 3.285-1.23 3.285-1.23.645 1.653.24 2.873.12 3.176.765.84 1.23 1.91 1.23 3.22 0 4.61-2.805 5.625-5.475 5.92.42.36.81 1.096.81 2.22 0 1.606-.015 2.896-.015 3.286 0 .315.21.69.825.57C20.565 22.092 24 17.592 24 12.297c0-6.627-5.373-12-12-12"/></svg>
-          GitHub
-        </a>
-      </div>
-    </div>
+    <a class="brand" href="/"><img src="favicon.png" width="32" height="32" alt="">Methamphetamine</a>
+    <nav>
+      <a class="text-link" href="https://github.com/gandandev/methamphetamine">GitHub</a>
+      <a class="btn primary" href="#install" data-sq="22">Install</a>
+    </nav>
   </header>
 
   <main>
-    <figure class="demo">
-      <div class="demo-clip">
-        <video src="demo.mp4" poster="demo-poster.jpg" width="1360" height="1020" autoplay muted loop playsinline aria-label="Opening Methamphetamine from the macOS menu bar, switching to Lock on Open, setting a 2 hour timed override, and changing the menu bar icon"></video>
-        <button class="toggle" type="button" aria-label="Pause video">
-          <svg class="pause" viewBox="0 0 256 256" aria-hidden="true"><path d="M216,48V208a16,16,0,0,1-16,16H160a16,16,0,0,1-16-16V48a16,16,0,0,1,16-16h40A16,16,0,0,1,216,48ZM96,32H56A16,16,0,0,0,40,48V208a16,16,0,0,0,16,16H96a16,16,0,0,0,16-16V48A16,16,0,0,0,96,32Z"/></svg>
-          <svg class="play" viewBox="0 0 256 256" aria-hidden="true"><path d="M240,128a15.74,15.74,0,0,1-7.6,13.51L88.32,229.65a16,16,0,0,1-16.2.3A15.86,15.86,0,0,1,64,216.13V39.87a15.86,15.86,0,0,1,8.12-13.82,16,16,0,0,1,16.2.3L232.4,114.49A15.74,15.74,0,0,1,240,128Z"/></svg>
-        </button>
-      </div>
-    </figure>
-
-    <dl class="features">
-      <div><dt>Screen off, still awake</dt><dd>Keeps your MacBook awake with the lid closed, sets backlight to zero, and restores brightness on open.</dd></div>
-      <div><dt>Lock on Open (CUA)</dt><dd>Stays unlocked while closed so GUI agents and ScreenCaptureKit keep running, then locks before the screen lights up.</dd></div>
-      <div><dt>AC &amp; timed rules</dt><dd>Apply wake rules only on AC power, set a timed override, and auto-sleep below 10% battery.</dd></div>
-      <div><dt>T3 Code aware</dt><dd>Automatically holds wake while T3 threads are running, then locks or sleeps when they finish.</dd></div>
-      <div><dt>Crash-safe root helper</dt><dd>Event-driven IOKit with 0% idle CPU. If the app quits or crashes, macOS sleep restores immediately.</dd></div>
-    </dl>
-
-    <section class="install" data-tab="agent" aria-labelledby="install-title">
-      <h2 id="install-title">Install</h2>
-      <div class="bar">
-        <div class="tabs" role="tablist" aria-labelledby="install-title">
-          <span class="thumb" aria-hidden="true"><span class="thumb-bg"></span></span>
-          <button type="button" role="tab" id="tab-agent" aria-controls="agent" aria-selected="true">Coding Agent</button>
-          <button type="button" role="tab" id="tab-manual" aria-controls="manual" aria-selected="false" tabindex="-1">Manual</button>
-        </div>
-        <button class="btn" type="button" data-copy="current">
-          <span class="state-wrap">
-            <span class="state-item off">
-              <svg viewBox="0 0 256 256" aria-hidden="true"><path d="M216,28H88A12,12,0,0,0,76,40V76H40A12,12,0,0,0,28,88V216a12,12,0,0,0,12,12H168a12,12,0,0,0,12-12V180h36a12,12,0,0,0,12-12V40A12,12,0,0,0,216,28ZM156,204H52V100H156Zm48-48H180V88a12,12,0,0,0-12-12H100V52H204Z"/></svg>
-              <span class="state-label">Copy</span>
-            </span>
-            <span class="state-item on" aria-hidden="true">
-              <svg viewBox="0 0 256 256"><path d="M232.49,80.49l-128,128a12,12,0,0,1-17,0l-56-56a12,12,0,1,1,17-17L96,183,215.51,63.51a12,12,0,0,1,17,17Z"/></svg>
-              <span class="state-label">Copied</span>
-            </span>
-          </span>
-        </button>
+    <div class="hero">
+      <div class="copy">
+        <h1>Close the lid. Your Mac stays awake.</h1>
+        <p>A free menu bar app that turns the screen off and keeps your work running.</p>
       </div>
 
-      <div class="panels">
-        <div class="panel" id="agent" role="tabpanel" aria-labelledby="tab-agent" tabindex="0">
-<pre class="prompt"><span>Install Methamphetamine from https://github.com/gandandev/methamphetamine on this Mac:
-</span><span class="step">1. Verify this Mac is running macOS 14+ with `xcrun swiftc` available.
-</span><span class="step">2. Clone https://github.com/gandandev/methamphetamine into a local folder (e.g. ~/Applications/methamphetamine-src or ~/methamphetamine).
-</span><span class="step">3. Run `./install.sh` to build in Swift 6, install `/Applications/Methamphetamine.app`, set up the login LaunchAgent, and install the crash-safe root LaunchDaemon (`sudo` once).
-</span><span class="step">4. Confirm `Methamphetamine` is running in the menu bar and connected to `/var/run/methamphetamine.sock`.
-</span></pre>
+      <fieldset class="modes">
+        <legend class="vh">On lid close</legend>
+        <label class="mode" data-sq="14"><input type="radio" name="mode" value="awake" checked><b>Stay Awake</b><span>Screen off, still unlocked. Brightness returns when you open it.</span></label>
+        <label class="mode" data-sq="14"><input type="radio" name="mode" value="lockClose"><b>Lock on Close</b><span>Locks right away and keeps running. For SSH, servers and command line agents.</span></label>
+        <label class="mode" data-sq="14"><input type="radio" name="mode" value="lockOpen"><b>Lock on Open</b><span>Stays unlocked while closed so agents can use your apps. Locks before the screen lights up.</span></label>
+        <label class="mode" data-sq="14"><input type="radio" name="mode" value="sleep"><b>Sleep</b><span>Normal macOS sleep.</span></label>
+      </fieldset>
+
+      <div class="macbox">
+        <div class="stage" id="stage" aria-hidden="true">
+          <div class="scene"><div class="mac" id="mac">
+            <div class="deck" id="deck"><div class="ground"></div></div>
+            <div class="notch"></div>
+            <div class="lid" id="lid">
+              <div class="slab bezel"></div>
+              <div class="screen" id="screen">
+                <svg class="wall" viewBox="0 0 73 48" preserveAspectRatio="xMidYMid slice"><path fill="#2465cc" d="M58-14 91 5v38L58 62 25 43V5Z"/><path fill="#3178e2" d="M58 4 75.300 14v20L58 44 40.700 34V14Z"/></svg>
+                <div class="term"><div class="tb"><i></i><i></i><i></i></div><pre id="log"></pre></div>
+                <div class="bar"><b>Terminal</b><span>Shell</span><span>Edit</span><span>View</span><span class="sp"></span><span id="barIcon"></span><time class="clock"></time></div>
+                <div class="locks"><time class="clock short"></time><span class="day" id="day"></span><span class="pw" id="pw"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+                <div class="dim"></div>
+              </div>
+            </div>
+          </div></div>
         </div>
-        <div class="panel" id="manual" role="tabpanel" aria-labelledby="tab-manual" tabindex="0" inert>
-<pre class="commands">git clone https://github.com/gandandev/methamphetamine.git
+        <div class="under">
+          <dl class="facts">
+            <div><dt>Mac</dt><dd id="fMac" class="awake">Awake</dd></div>
+            <div><dt>Screen</dt><dd id="fScreen">On</dd></div>
+            <div><dt>Session</dt><dd id="fSession">Unlocked</dd></div>
+            <div><dt>Test run</dt><dd id="fJob">412 passed</dd></div>
+          </dl>
+          <button class="btn" id="lidBtn" type="button" data-sq="22">Close the lid</button>
+        </div>
+        <p class="vh" role="status" id="say"></p>
+      </div>
+    </div>
+
+    <section>
+      <div class="menu-grid">
+        <div class="video" id="video" data-sq="22">
+          <video id="demo" muted loop playsinline preload="none" poster="demo-poster.jpg" width="1360" height="1020" aria-label="Choosing a lid mode, a timed override and a menu bar icon from the Methamphetamine menu"><source src="demo.mp4" type="video/mp4"></video>
+          <button class="btn" type="button" id="playBtn" aria-label="Pause video"><svg class="i-pause" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><rect x="3.500" y="2.500" width="4" height="13" rx="1.200"/><rect x="10.500" y="2.500" width="4" height="13" rx="1.200"/></svg><svg class="i-play" viewBox="0 0 18 18" fill="currentColor" aria-hidden="true"><path d="M5 3.600v10.800a1 1 0 0 0 1.500.86l9-5.400a1 1 0 0 0 0-1.720l-9-5.400A1 1 0 0 0 5 3.600Z"/></svg></button>
+        </div>
+        <div>
+          <h2>Choose when it stays awake</h2>
+          <ul class="rules">
+            <li><h3>Only When Plugged In</h3><p>On battery, closing the lid puts your Mac to sleep as usual.</p></li>
+            <li><h3>Timed Override</h3><p>Stay awake for 30 minutes, 1, 2, 4 or 8 hours, or indefinitely, even on battery.</p></li>
+            <li><h3>Keep Awake for T3 Threads</h3><p>If you use <a href="https://t3.codes">T3 Code</a>, your Mac stays awake until running turns finish.</p></li>
+            <li><h3>Low battery</h3><p>Below 10% and unplugged, your Mac can always sleep. No setting overrides this.</p></li>
+            <li><h3>External monitor</h3><p>With a monitor connected, the app never dims your Mac or forces it to sleep.</p></li>
+          </ul>
+        </div>
+      </div>
+    </section>
+
+    <section>
+      <div class="icons-head">
+        <h2>13 menu bar icons</h2>
+        <div class="seg" role="radiogroup" aria-label="Icon state">
+          <label><input type="radio" name="ist" value="awake" checked>Awake</label>
+          <label><input type="radio" name="ist" value="asleep">Can sleep</label>
+        </div>
+      </div>
+      <ul class="icons" id="icons"></ul>
+    </section>
+
+    <section class="spec">
+      <h2>What runs on your Mac</h2>
+      <dl>
+        <dt>App</dt><dd>About 160 KB of native Swift.</dd>
+        <dt>Idle CPU</dt><dd>0%. macOS tells the app when the lid or power changes. Only the T3 Code rule checks on a timer, every 3 seconds.</dd>
+        <dt>Root helper</dt><dd>Changing the sleep setting needs root. A small separate helper does only that, so the app itself never runs as root.</dd>
+        <dt>If the app crashes</dt><dd>The helper sees the connection close and runs <code style="white-space:nowrap">pmset -a disablesleep 0</code>. Normal sleep is back immediately.</dd>
+        <dt>Access</dt><dd>The helper listens on <code>/var/run/methamphetamine.sock</code> and only accepts root or the person signed in at the Mac.</dd>
+      </dl>
+    </section>
+
+    <section id="install">
+      <h2>Install</h2>
+      <p class="req">Needs macOS 14 or later, Apple Silicon and the Xcode Command Line Tools. You enter your password once, for the root helper.</p>
+      <div class="install-grid">
+        <div>
+          <div class="bh"><h3>With a coding agent</h3><button class="btn primary" type="button" data-copy="prompt" data-sq="22">Copy prompt</button></div>
+          <pre class="code grow" id="prompt" data-sq="18">Install Methamphetamine from https://github.com/gandandev/methamphetamine on this Mac.
+
+1. Check that this Mac has Apple Silicon, macOS 14 or later, and a working `xcrun swiftc`.
+2. Clone the repository into a local folder.
+3. Run `./install.sh`. It builds the app, installs it in /Applications, starts it at login, and installs the root helper. It asks for my sudo password once.
+4. Confirm that Methamphetamine is running and that /var/run/methamphetamine.sock exists.</pre>
+        </div>
+        <div>
+          <div class="bh"><h3>In Terminal</h3><button class="btn" type="button" data-copy="cmd" data-sq="22">Copy commands</button></div>
+          <pre class="code" id="cmd" data-sq="18">git clone https://github.com/gandandev/methamphetamine.git
 cd methamphetamine
-./install.sh
-</pre>
-          <p class="note">Needs Xcode command line tools and sudo once for the crash-safe root helper. Pass <code>--user</code> to install into ~/Applications, or run <code>./uninstall.sh</code> to remove everything and restore normal macOS sleep.</p>
+./install.sh</pre>
+          <div class="more">
+            <p><code>./install.sh --user</code> installs into <code>~/Applications</code> instead.</p>
+            <p><code>./uninstall.sh</code> removes everything and restores normal sleep.</p>
+          </div>
         </div>
       </div>
     </section>
   </main>
 
   <footer>
-    <span>macOS 14+ · Apple Silicon</span>
-    <span>Built with Swift &amp; IOKit</span>
-    <a href="https://github.com/gandandev/methamphetamine">Open source on GitHub</a>
+    <a class="text-link" href="https://github.com/gandandev/methamphetamine/blob/main/LICENSE">Open source under the MIT License</a>
   </footer>
 </div>
-<div class="sr" role="status"></div>
 
-<script type="module">
-  import { APPLE_SMOOTHING, generateClipPath, generatePath, observeResize } from './lisse.js';
+<script>
+(() => {
+  const $ = id => document.getElementById(id);
+  const root = document.documentElement;
+  const calm = matchMedia('(prefers-reduced-motion: reduce)');
 
-  const $ = (s) => document.querySelector(s);
+  /* ---------- menu bar icons: [name, viewBox width, viewBox height, awake, can sleep] ---------- */
+  const HEX = 'M12 2.800 20 7.400v9.200l-8 4.600-8-4.600V7.400Z';
+  const FLASK = 'M9 3h6M10 3v6.200L4.900 18a2 2 0 0 0 1.700 3h10.800a2 2 0 0 0 1.700-3L14 9.200V3';
+  const BULB = 'M9.200 17.300c0-1.900-3-3.200-3-6.700a5.800 5.800 0 0 1 11.600 0c0 3.500-3 4.800-3 6.700Z';
+  const PILL = '<rect x="1.900" y="6.300" width="14" height="7" rx="3.500" transform="rotate(-45 8.900 9.800)"';
+  const ICONS = [
+    ['Hexagon',24,24,`<path class="f" d="${HEX}"/>`,`<path d="${HEX}"/>`],
+    ['Pulse',24,24,'<path d="M2 12.500h4.200L8.800 5l4.200 14 3-8.500 1.300 2H22"/>','<path d="M3 12h18"/>'],
+    ['Molecule',21,16,'<g stroke-width="1.500"><path class="f" d="M10.800 8 8.500 4H3.900L1.600 8l2.300 4h4.600Z"/><path d="M10.800 8l2.800-2.600L16.400 8l3.200-2.600M16.400 8v3.800"/></g>','<g stroke-width="1.150"><path d="M10.800 8 8.500 4H3.900L1.600 8l2.300 4h4.600Z"/><circle cx="6.200" cy="8" r="2"/><path d="M10.800 8l2.800-2.600L16.400 8l3.200-2.600M16.400 8v3.800"/></g>'],
+    ['Diamond',24,24,'<path class="f" d="M12 2.800 21.200 12 12 21.200 2.800 12Z"/>','<path d="M12 2.800 21.200 12 12 21.200 2.800 12Z"/>'],
+    ['Dot',24,24,'<circle cx="12" cy="12" r="9"/><circle class="n" cx="12" cy="12" r="5.800"/>','<circle cx="12" cy="12" r="9" stroke-dasharray="0 3.534" stroke-width="2"/>'],
+    ['Power',24,24,'<path d="M12 2.800v8.700M7 5.800a8.500 8.500 0 1 0 10 0"/>','<path d="M12 2.800v8.700"/><path d="M7 5.800a8.500 8.500 0 1 0 10 0" stroke-dasharray="0 3.500" stroke-width="2"/>'],
+    ['Flask',24,24,`<path d="${FLASK}"/><path class="f" d="M8 14.500h8l2.600 4.500a1.200 1.200 0 0 1-1 1.500H6.400a1.200 1.200 0 0 1-1-1.500Z"/>`,`<path d="${FLASK}"/>`],
+    ['Pills',24,24,PILL+' class="f"/><circle class="f" cx="17.300" cy="16.800" r="4.400"/><path d="M14.600 19.500l5.400-5.400" stroke="var(--bg)" stroke-width="1.400"/>',PILL+'/><path d="M6.500 7.400l4.800 4.800"/><circle cx="17.300" cy="16.800" r="4.400"/><path d="M14.200 19.900l6.200-6.200"/>'],
+    ['Capsule',24,24,'<rect class="f" x="2" y="7" width="20" height="10" rx="5"/>','<rect x="2" y="7" width="20" height="10" rx="5"/>'],
+    ['Lightbulb',24,24,`<path class="f" d="${BULB}"/><path d="M10 20.800h4M12 1.200v.8M4.200 3.700l.8.700M19.800 3.700l-.8.700M1.800 10.500h.9M22.200 10.500h-.9"/>`,`<path d="${BULB}"/><path d="M10 20.800h4"/>`],
+    ['MacBook',24,24,'<rect x="4" y="5.500" width="16" height="11" rx="1.800"/><path d="M1.800 19h20.400"/>','<path d="M3 11.500h6.500L3 19.500h6.500M12.200 7.500h4.600l-4.600 5.700h4.600M18.200 3.500h3.300l-3.300 4h3.300" stroke-width="1.600"/>'],
+    ['Eye',19,16,'<g stroke-width="1.400"><path d="M1.800 8Q9.500 1.200 17.200 8 9.500 14.800 1.800 8Z"/><circle class="n" cx="9.500" cy="8" r="2.600"/></g>','<g stroke-width="1.300"><path d="M2.200 6.500Q9.500 12.200 16.800 6.500M5.400 9.100 4.200 11.100M9.500 9.500v2.200M13.600 9.100l1.200 2"/></g>'],
+    ['Clamshell',20,16,'<g stroke-width="1.400"><rect x="1.500" y="7.200" width="17" height="4" rx="1.800"/><path d="M3 9.200h14" stroke-width=".85"/><circle class="n" cx="10" cy="3.700" r="1.700"/></g>','<g stroke-width="1.250"><rect x="1.500" y="7.200" width="17" height="4" rx="1.800"/><circle cx="10" cy="3.700" r="1.500"/></g>'],
+  ];
+  const svg = (i, awake, cls = '') =>
+    `<svg class="ic ${cls}" viewBox="0 0 ${i[1]} ${i[2]}" aria-hidden="true">${awake ? i[3] : i[4]}</svg>`;
+  $('icons').innerHTML = ICONS.map(i =>
+    `<li><span class="g">${svg(i, true, 'on')}${svg(i, false, 'off')}</span>${i[0]}</li>`).join('');
+  document.querySelectorAll('[name=ist]').forEach(r => r.addEventListener('change', () =>
+    $('icons').classList.toggle('asleep', r.value === 'asleep' && r.checked)));
 
-  // Lisse continuous corners on both cards and pills, with matching clothoid focus rings.
-  const NS = 'http://www.w3.org/2000/svg';
-  const ensureFocusRing = (el, doubleRing) => {
-    let svg = el.querySelector(':scope > svg.focus-ring');
-    if (svg) return svg;
-    svg = document.createElementNS(NS, 'svg');
-    svg.setAttribute('class', 'focus-ring');
-    svg.setAttribute('aria-hidden', 'true');
-    if (doubleRing) {
-      const gap = document.createElementNS(NS, 'path');
-      gap.setAttribute('stroke', 'var(--bg)');
-      gap.setAttribute('stroke-width', '7');
-      svg.appendChild(gap);
-    }
-    const ring = document.createElementNS(NS, 'path');
-    ring.setAttribute('stroke', 'var(--focus)');
-    ring.setAttribute('stroke-width', '4');
-    svg.appendChild(ring);
-    el.appendChild(svg);
-    return svg;
+  /* ---------- build the laptop: stacked slabs give rounded edges real thickness ---------- */
+  const slab = (parent, cls, z, extra = '') => {
+    const e = document.createElement('div');
+    e.className = 'slab ' + cls;
+    e.style.transform = `translateZ(calc(${z}*var(--u)))${extra}`;
+    parent.append(e);
   };
-  const bindLisse = (selector, radius, focusRing = false) => {
-    const opts = { radius, smoothing: APPLE_SMOOTHING };
-    for (const el of document.querySelectorAll(selector)) {
-      const svg = focusRing ? ensureFocusRing(el, el.classList.contains('primary')) : null;
-      observeResize(el, (size) => {
-        if (!size || size.width <= 0 || size.height <= 0) return;
-        el.style.clipPath = generateClipPath(size.width, size.height, opts);
-        if (svg) {
-          svg.setAttribute('viewBox', `0 0 ${size.width} ${size.height}`);
-          const d = generatePath(size.width, size.height, opts);
-          for (const p of svg.children) p.setAttribute('d', d);
-        }
-      });
-    }
-  };
-  bindLisse('.demo-clip', 20);
-  bindLisse('.panels', 20, true);
-  bindLisse('.btn', 999, true);
-  bindLisse('.tabs, .tabs .thumb-bg, .toggle', 999);
+  for (let n = 18; n >= 0; n--) slab($('deck'), n === 0 ? 'top' : n > 14 ? 'low' : '', -n * .14);
+  for (let n = 1; n <= 11; n++) slab($('lid'), '', -n * .11);
+  slab($('lid'), 'back', -1.3, ' rotateY(180deg)');
+  $('lid').lastChild.innerHTML = '<svg viewBox="0 0 24 24"><path d="M12 2.800 20 7.400v9.200l-8 4.600-8-4.600V7.400Z"/></svg>';
 
-  // Install tabs. The hash keeps #manual shareable.
-  const install = $('.install');
-  const tabs = [...document.querySelectorAll('[role=tab]')];
-  function showTab(name) {
-    install.dataset.tab = name;
-    for (const tab of tabs) {
-      const on = tab.getAttribute('aria-controls') === name;
-      tab.setAttribute('aria-selected', on);
-      tab.tabIndex = on ? 0 : -1;
-      document.getElementById(tab.getAttribute('aria-controls')).inert = !on;
+  const rows = [Array(14).fill(1), [...Array(13).fill(1), 1.5], [1.5, ...Array(13).fill(1)],
+    [1.8, ...Array(11).fill(1), 1.8], [2.3, ...Array(10).fill(1), 2.3], [1, 1, 1, 1.25, 5.2, 1.25, 1, 1, 1, 1]];
+  let keys = '';
+  rows.forEach((r, y) => {
+    const gap = .55, W = 62, h = y ? 3.55 : 2.5, top = y ? 4.5 + 3.05 + (y - 1) * 4.1 : 4.5;
+    const unit = (W - gap * (r.length - 1)) / r.reduce((a, b) => a + b);
+    let x = 7;
+    r.forEach(w => { keys += `<rect x="${x.toFixed(2)}" y="${top.toFixed(2)}" width="${(w * unit).toFixed(2)}" height="${h}" rx=".7"/>`; x += w * unit + gap; });
+  });
+  $('deck').insertAdjacentHTML('beforeend',
+    `<svg viewBox="0 0 76 53"><rect x="6.200" y="3.700" width="63.600" height="25" rx="1.400" fill="#0b0c0e"/><g fill="#24262b">${keys}</g><rect x="23" y="31.500" width="30" height="18.500" rx="1.600" style="fill:color-mix(in oklab,var(--alu) 94%,#000)"/></svg>`);
+
+  /* ---------- state ---------- */
+  const OPEN = 108;
+  const st = { mode: 'awake', closed: false, locked: false, waking: false };
+  let angle = OPEN, target = OPEN, vel = 0, raf = 0, last = 0, dragging = false, timers = [];
+  const asleep = () => st.closed && st.mode === 'sleep';
+
+  const put = (el, text) => {
+    if (el.textContent === text) return;
+    el.textContent = text;
+    if (!calm.matches) el.animate([{ opacity: 0, filter: 'blur(4px)' }, { opacity: 1, filter: 'blur(0)' }], { duration: 260, easing: 'ease-out' });
+  };
+  function render() {
+    const s = asleep();
+    put($('fMac'), s ? 'Asleep' : 'Awake');
+    $('fMac').classList.toggle('awake', !s);
+    put($('fScreen'), st.closed ? 'Off' : 'On');
+    put($('fSession'), s ? 'Up to macOS' : st.locked ? 'Locked' : 'Unlocked');
+    $('screen').classList.toggle('locked', st.locked);
+    $('screen').classList.toggle('dark', st.closed || st.waking);
+    $('barIcon').innerHTML = svg(ICONS[0], st.mode !== 'sleep');
+    job();
+  }
+  const announce = () => {
+    $('say').textContent = `Lid ${st.closed ? 'closed' : 'open'}. Mac ${$('fMac').textContent.toLowerCase()}, screen ${$('fScreen').textContent.toLowerCase()}, session ${$('fSession').textContent.toLowerCase()}.`;
+  };
+  const clearTimers = () => { timers.forEach(clearTimeout); timers = []; };
+  const later = (f, ms) => timers.push(setTimeout(f, ms));
+  const dots = n => [...$('pw').children].forEach((d, i) => d.classList.toggle('on', i < n));
+
+  function lidClosed() {
+    clearTimers(); dots(0);
+    st.closed = true; st.waking = false;
+    st.locked = st.mode === 'lockClose';
+    render(); announce();
+  }
+  function lidOpened() {
+    st.closed = false;
+    if (st.mode === 'lockOpen') {           // lock first, light the screen 150 ms later, like the app
+      st.locked = true; st.waking = true;
+      later(() => { st.waking = false; render(); }, 150);
+    }
+    render(); announce();
+    if (st.locked) {
+      for (let i = 1; i <= 8; i++) later(() => dots(i), 2200 + i * 90);
+      later(() => { st.locked = false; render(); }, 3300);
+      later(() => dots(0), 3700);
     }
   }
-  function pickTab(tab) {
-    const name = tab.getAttribute('aria-controls');
-    showTab(name);
-    history.replaceState(null, '', name === 'manual' ? '#manual' : location.pathname + location.search);
+
+  /* ---------- lid motion ---------- */
+  function paint() {
+    const c = Math.min(1, Math.max(0, 1 - angle / 100));
+    root.style.setProperty('--c', c.toFixed(4));
+    $('mac').style.setProperty('--a', angle.toFixed(2));
+    if (!st.closed && angle < 5) lidClosed();
+    else if (st.closed && angle > 9) lidOpened();
   }
-  tabs.forEach((tab, i) => {
-    tab.addEventListener('click', () => pickTab(tab));
-    tab.addEventListener('keydown', (e) => {
-      if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
-      e.preventDefault();
-      const next = tabs[1 - i];
-      pickTab(next);
-      next.focus();
+  function step(t) {
+    const dt = Math.min(.032, (t - last) / 1000 || .016); last = t;
+    const closing = target === 0;
+    for (let i = 0; i < 4; i++) {
+      vel += ((target - angle) * (closing ? 58 : 46) - vel * (closing ? 13.5 : 12.2)) * dt / 4;
+      angle += vel * dt / 4;
+      if (angle < 0) { angle = 0; vel = 0; }
+    }
+    if (Math.abs(target - angle) < .05 && Math.abs(vel) < .5) { angle = target; vel = 0; raf = 0; paint(); return; }
+    paint();
+    raf = requestAnimationFrame(step);
+  }
+  function setLid(open) {
+    target = open ? OPEN : 0;
+    $('lidBtn').textContent = open ? 'Close the lid' : 'Open the lid';
+    document.querySelector('meta[name=theme-color]').content = open ? '#eceef0' : '#08090b';
+    if (calm.matches) { angle = target; vel = 0; paint(); return; }
+    if (!raf) { last = performance.now(); raf = requestAnimationFrame(step); }
+  }
+  $('lidBtn').addEventListener('click', () => setLid(target === 0));
+
+  // Choosing a mode shows it: the lid closes.
+  document.querySelectorAll('[name=mode]').forEach(r => r.addEventListener('click', () => {
+    st.mode = r.value;
+    if (st.closed) lidClosed(); else render();
+    setLid(false);
+  }));
+
+  // Drag the lid with a mouse; tap it on touch screens.
+  const stage = $('stage');
+  let sy = 0, sa = 0, moved = false, lastY = 0, dir = 0;
+  stage.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch' || e.button) return;
+    stage.setPointerCapture(e.pointerId);
+    dragging = true; moved = false; sy = lastY = e.clientY; sa = angle; dir = 0;
+  });
+  stage.addEventListener('pointermove', e => {
+    if (!dragging) return;
+    const dy = e.clientY - sy;
+    if (!moved && Math.abs(dy) < 5) return;
+    if (!moved) { moved = true; stage.classList.add('dragging'); cancelAnimationFrame(raf); raf = 0; vel = 0; sa = angle; }
+    if (e.clientY !== lastY) dir = e.clientY - lastY;
+    lastY = e.clientY;
+    angle = Math.min(OPEN + 6, Math.max(0, sa - dy / stage.clientHeight * 170));
+    paint();
+  });
+  const drop = () => {
+    if (!dragging) return;
+    dragging = false; stage.classList.remove('dragging');
+    if (moved) setLid(Math.abs(dir) > 3 ? dir < 0 : angle > OPEN / 2);
+  };
+  stage.addEventListener('pointerup', drop);
+  stage.addEventListener('pointercancel', drop);
+  stage.addEventListener('click', () => { if (!moved) setLid(target === 0); moved = false; });
+
+  /* ---------- the job inside the Mac ---------- */
+  const A = ['auth', 'billing', 'search', 'sync', 'editor', 'export', 'api', 'cache'];
+  const B = ['refreshes an expired token', 'retries after a timeout', 'keeps the order of results', 'rejects an empty body', 'restores the last draft', 'handles two writers', 'reads a large file', 'closes idle connections', 'merges remote changes'];
+  let passed = 412;
+  const line = n => `<u>✓</u> ${String(n).padStart(4)}  ${A[(n >> 2) % A.length].padEnd(8)} ${B[(n * 5) % B.length]}`;
+  function job() {
+    $('fJob').textContent = asleep() ? `Paused at ${passed.toLocaleString('en-US')}` : `${passed.toLocaleString('en-US')} passed`;
+  }
+  function log() {
+    let s = '$ npm test\n';
+    for (let n = passed - 8; n <= passed; n++) s += line(n) + '\n';
+    $('log').innerHTML = s;
+  }
+  setInterval(() => {
+    if (document.hidden || asleep()) return;
+    passed++; job();
+    if (!st.closed) log();
+  }, 420);
+
+  function clock() {
+    const d = new Date();
+    document.querySelectorAll('.clock').forEach(e => {
+      const t = d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+      e.textContent = e.classList.contains('short') ? t.replace(/\s?[AP]M/, '') : d.toLocaleDateString('en-US', { weekday: 'short' }) + ' ' + t;
+    });
+    $('day').textContent = d.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
+    setTimeout(clock, 60000 - Date.now() % 60000 + 50);
+  }
+  clock(); log(); render();
+
+  /* ---------- video ---------- */
+  const v = $('demo'), box = $('video'), pb = $('playBtn');
+  let userPaused = calm.matches;
+  const sync = () => { box.classList.toggle('paused', v.paused); pb.setAttribute('aria-label', v.paused ? 'Play video' : 'Pause video'); };
+  v.addEventListener('play', sync); v.addEventListener('pause', sync); sync();
+  const play = () => v.play().catch(() => {});
+  pb.addEventListener('click', () => { userPaused = !v.paused; v.paused ? play() : v.pause(); });
+  new IntersectionObserver(([e]) => { if (e.isIntersecting) { if (!userPaused) play(); } else v.pause(); }, { threshold: .25 }).observe(v);
+
+  /* ---------- copy ---------- */
+  document.querySelectorAll('[data-copy]').forEach(b => {
+    const label = b.textContent; let t;
+    b.addEventListener('click', async () => {
+      const pre = $(b.dataset.copy);
+      try { await navigator.clipboard.writeText(pre.textContent); b.textContent = 'Copied'; }
+      catch { getSelection().selectAllChildren(pre); b.textContent = 'Press ⌘C'; }
+      clearTimeout(t); t = setTimeout(() => b.textContent = label, 1800);
     });
   });
-  const tabFromHash = () => showTab(location.hash === '#manual' ? 'manual' : 'agent');
-  addEventListener('hashchange', tabFromHash);
-  tabFromHash();
-
-  // Copy buttons: centered scale + blur + fade with native kerning and zero layout shift.
-  const status = $('[role=status]');
-  for (const button of document.querySelectorAll('[data-copy]')) {
-    let timer;
-    button.addEventListener('click', async () => {
-      const name = button.dataset.copy === 'current' ? install.dataset.tab : button.dataset.copy;
-      const source = document.querySelector(`#${name} pre`);
-      try {
-        await navigator.clipboard.writeText(source.textContent.trim());
-      } catch {
-        showTab(name);
-        getSelection().selectAllChildren(source);
-        source.scrollIntoView({ block: 'center' });
-        status.textContent = 'Text selected. Press Command C to copy.';
-        return;
-      }
-      button.dataset.state = 'copied';
-      status.textContent = 'Copied';
-      clearTimeout(timer);
-      timer = setTimeout(() => {
-        delete button.dataset.state;
-        status.textContent = '';
-      }, 1800);
-    });
-  }
-
-  // Demo: click anywhere on it to pause or play.
-  const demo = $('.demo');
-  const video = $('video');
-  const toggle = $('.toggle');
-  function syncDemo() {
-    demo.classList.toggle('paused', video.paused);
-    toggle.setAttribute('aria-label', video.paused ? 'Play video' : 'Pause video');
-  }
-  video.addEventListener('play', syncDemo);
-  video.addEventListener('pause', syncDemo);
-  demo.addEventListener('click', () => video.paused ? video.play() : video.pause());
-  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    video.autoplay = false;
-    video.pause();
-    syncDemo();
-  } else {
-    video.play().catch(syncDemo);
-  }
+})();
+</script>
+<script type="module">
+// Continuous corners. Without this module the plain border-radius stays.
+import { generateClipPath, observeResize } from './lisse.js';
+for (const el of document.querySelectorAll('[data-sq]')) {
+  const apply = () => {
+    const focused = el.matches(':focus-visible') || el.querySelector(':scope > input:focus-visible');
+    el.style.clipPath = focused ? '' : generateClipPath(el.offsetWidth, el.offsetHeight, { radius: +el.dataset.sq, smoothing: .6 });
+  };
+  observeResize(el, apply);
+  el.addEventListener('focusin', apply);
+  el.addEventListener('focusout', () => requestAnimationFrame(apply));
+}
 </script>
 </body>
 </html>
